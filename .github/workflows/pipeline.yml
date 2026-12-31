@@ -16,28 +16,41 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # Step 1: Checkout source code
       - name: Checkout Source Code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
+      # Step 2: Setup Python
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
+      # Step 3: Install dependencies
       - name: Install Dependencies
         run: pip install -r requirements.txt
 
+      # Step 4: Run Python unit tests
       - name: Run Unit Tests
         run: python -m unittest -v
 
+      # Step 5: SonarQube code analysis
+      - name: SonarQube Code Analysis
+        uses: SonarSource/sonarqube-scan-action@v9
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+      # Step 6: Build Docker image
       - name: Build Docker Image
         run: docker build -t devsecops-demo:latest .
 
+      # Step 7: Scan Docker image with Trivy
       - name: Scan Docker Image with Trivy
         uses: aquasecurity/trivy-action@master
         with:
           image-ref: devsecops-demo:latest
           format: table
           exit-code: '1'
-          ignore-unfixed: true
-          severity: 'CRITICAL'
+          severity: CRITICAL,HIGH
